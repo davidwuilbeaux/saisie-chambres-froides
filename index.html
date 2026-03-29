@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0d6efd">
+  <title>Cuisine Pro – Saisie Températures</title>
+
+  <!-- PWA manifest -->
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <!-- Icons (PWA + iOS fallback) -->
+  <link rel="icon" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- GLOBAL STYLES -->
+  <style>
+    :root {
+      --primary:#0d6efd;
+      --danger:#dc3545;
+      --ok:#198754;
+      --warn:#f59f00;
+      --bgGlass: rgba(0,0,0,0.55);
+      --glassBorder: rgba(255,255,255,0.15);
+    }
+
+    * { -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #fff;
+      background-image:
+        linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)),
+        url('https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1600&q=60');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      background: rgba(0,0,0,0.5);
+      border-radius: 14px;
+      padding: 14px 12px 28px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+      backdrop-filter: blur(2px);
+    }
+
+    /* BRAND BAR (collante mobile) */
+    .brandbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px;
+      backdrop-filter: blur(5px);
+    }
+    .brandbar img.logo {
+      height: 44px;
+      width: auto;
+      background:#fff;
+      border-radius:6px;
+      padding:4px;
+      box-shadow:0 1px 4px rgba(0,0,0,0.25);
+    }
+    .brandbar .titles {
+      display:flex; flex-direction:column; gap:2px; line-height:1.15;
+    }
+    .brandbar .titles .appname {
+      font-weight: 800; font-size: 1.1rem;
+    }
+    .brandbar .titles .subtitle {
+      color:#dfefff; opacity:0.9; font-size:.9rem;
+    }
+    .brandbar .titles .byline {
+      color:#e0e0e0; opacity:.6; font-size:.8rem;
+    }
+    .brandbar .navright {
+      margin-left: auto;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .brandbar a {
+      color:#bbdefb;
+      text-decoration:none;
+      font-weight:700;
+      display:flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 8px;
+    }
+    .nav-btn {
+      display:flex;
+      align-items:center;
+      gap:6px;
+      background:rgba(255,255,255,0.18);
+      color:#fff;
+      border:1px solid rgba(255,255,255,0.35);
+      border-radius:10px;
+      padding:10px;
+      cursor:pointer;
+      min-height: 44px;
+    }
+
+    h2, h3 {
+      margin: 10px 0 12px;
+      text-shadow: 0 2px 4px rgba(0,0,0,.5);
+    }
+
+    /* SECTIONS */
+    section {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 16px 0;
+    }
+
+    /* FORMS */
+    label { font-weight:700; margin-top:6px; display:block; }
+    input, select, textarea {
+      width:100%;
+      box-sizing:border-box;
+      margin-top:6px;
+      padding:12px;
+      border-radius:10px;
+      border:none;
+      background: rgba(255,255,255,0.95);
+      color:#111;
+      font-size:16px; /* évite zoom iOS */
+      outline:none;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+
+    .row, .row-3, .row-4 {
+      display:grid;
+      gap: 12px;
+    }
+    .row      { grid-template-columns:1fr 1fr; }
+    .row-3    { grid-template-columns:1fr 1fr 1fr; }
+    .row-4    { grid-template-columns:1fr 1fr 1fr 1fr; }
+
+    @media (max-width: 768px) {
+      .row, .row-3, .row-4 { grid-template-columns:1fr; }
+      .brandbar .titles .appname { font-size:1rem; }
+      .brandbar .titles .subtitle { font-size:.85rem; }
+    }
+
+    .actions {
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top:12px;
+    }
+    button {
+      border:none;
+      border-radius:10px;
+      padding:12px 18px;
+      cursor:pointer;
+      color:#fff;
+      font-weight:600;
+      min-height:44px;
+      display:flex; align-items:center; gap:8px;
+    }
+    .btn-primary { background: var(--primary); }
+    .btn-danger  { background: var(--danger); }
+    .btn-ok      { background: var(--ok); }
+    .btn-ghost   {
+      background: transparent;
+      border:1px solid rgba(255,255,255,0.35);
+      color:#fff;
+    }
+
+    /* LISTES (chambres + classes) */
+    ul { list-style:none; padding:0; margin-top:10px; }
+    li {
+      padding:12px;
+      border-radius:10px;
+      background: rgba(0,0,0,0.25);
+      border:1px solid var(--glassBorder);
+      margin-bottom:8px;
+    }
+    .li-row {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+    .muted { opacity:0.8; font-size:0.9rem; }
+
+    .sep {
+      height:1px;
+      background:rgba(255,255,255,0.25);
+      margin:12px 0;
+    }
+
+    /* CONFORMITÉ HACCP */
+    #conformiteMsg {
+      margin-top:12px;
+      padding:12px;
+      border-radius:10px;
+      font-weight:700;
+      display:none;
+    }
+    #conformiteMsg.ok {
+      display:block;
+      background:rgba(25,135,84,.15);
+      color:#c8f5d2;
+      border:1px solid rgba(25,135,84,.35);
+    }
+    #conformiteMsg.nok {
+      display:block;
+      background:rgba(220,53,69,.15);
+      color:#ffd6db;
+      border:1px solid rgba(220,53,69,.45);
+    }
+
+    /* BOUTON FLOTANT MOBILE */
+    @media (max-width:768px) {
+      .fab {
+        position:fixed;
+        right:16px;
+        bottom:16px;
+        background:var(--primary);
+        color:#fff;
+        border-radius:999px;
+        padding:16px 20px;
+        display:flex;
+        align-items:center;
+        gap:8px;
+        cursor:pointer;
+        z-index:1000;
+        box-shadow:0 6px 16px rgba(0,0,0,.3);
+        border:none;
+      }
+    }
+  
+
+/* utilitaire */
+.hidden { display: none !important; }
+</style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <!-- ==== BRAND BAR ==== -->
+    <div class="brandbar">
+      <img src="LOGO.png" class="logo" alt="">
+      <div class="titles">
+        <div class="appname">Cuisine Pro – Chambres froides</div>
+        <div class="subtitle">Saisie des températures (Google Sheets)</div>
+        <div class="byline">Créé par Wuilbeaux David</div>
+      </div>
+      <div class="navright">
+        <a href="historique.html"><i class="fa-solid fa-folder-open"></i> Historique</a>
+
+        <button id="btnToggleAdmin" class="nav-btn">
+          <i class="fa-solid fa-user-shield"></i> Admin
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION 1 FIN -->
+<!-- ========================================================= -->
+    <!-- ===================== ESPACE ADMIN ======================= -->
+    <!-- ========================================================= -->
+    <section id="adminSection" class="hidden">
+
+      <h3><i class="fa-solid fa-user-shield"></i> Espace Prof / Admin</h3>
+
+      <!-- Mot de passe Admin -->
+      <div class="row">
+        <div>
+          <label for="passwordAdmin"><i class="fa-solid fa-key"></i> Mot de passe Admin</label>
+          <input type="password" id="passwordAdmin" placeholder="Mot de passe : admin" />
+          <p class="muted">Nécessaire pour gérer les chambres et les classes.</p>
+        </div>
+      </div>
+
+
+      <!-- ========================================================= -->
+      <!-- ==================== GESTION CHAMBRES =================== -->
+      <!-- ========================================================= -->
+
+      <h3 style="margin-top:20px;"><i class="fa-solid fa-warehouse"></i> Chambres froides</h3>
+
+      <div class="row-4">
+        <div>
+          <label for="nouvelleChambre"><i class="fa-solid fa-plus"></i> Nom de la chambre</label>
+          <input type="text" id="nouvelleChambre" placeholder="Ex : CF-1, Laitages, Viandes…" />
+        </div>
+
+        <div>
+          <label for="presetPlage"><i class="fa-solid fa-sliders"></i> Préréglage HACCP</label>
+          <select id="presetPlage">
+            <option value="custom">Personnalisé</option>
+            <option value="positif">Positif (0 → +4°C)</option>
+            <option value="surgelé">Surgelé (-30 → -18°C)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="tempMin"><i class="fa-solid fa-temperature-low"></i> Min (°C)</label>
+          <input type="number" id="tempMin" step="0.1" placeholder="0" />
+        </div>
+
+        <div>
+          <label for="tempMax"><i class="fa-solid fa-temperature-high"></i> Max (°C)</label>
+          <input type="number" id="tempMax" step="0.1" placeholder="4" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-ok" id="btnAddRoom"><i class="fa-solid fa-square-plus"></i> Ajouter</button>
+        <button class="btn-ghost" id="btnResetRooms"><i class="fa-solid fa-trash-can"></i> Vider la liste</button>
+      </div>
+
+      <div class="sep"></div>
+      <p class="muted">Chambres existantes :</p>
+      <ul id="listeChambres"></ul>
+
+
+
+      <!-- ========================================================= -->
+      <!-- ==================== GESTION CLASSES ==================== -->
+      <!-- ========================================================= -->
+
+      <h3 style="margin-top:25px;"><i class="fa-solid fa-users"></i> Classes élèves</h3>
+
+      <div class="row">
+        <div>
+          <label for="nouvelleClasse"><i class="fa-solid fa-plus"></i> Nouvelle classe</label>
+          <input type="text" id="nouvelleClasse" placeholder="Ex : 2BP, 1CAP, TPRO…" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-ok" id="btnAddClasse"><i class="fa-solid fa-square-plus"></i> Ajouter</button>
+      </div>
+
+      <div class="sep"></div>
+      <p class="muted">Classes existantes :</p>
+      <ul id="listeClasses"></ul>
+
+    </section>
+    <!-- =================== FIN ESPACE ADMIN ====================== -->
+<!-- ========================================================= -->
+    <!-- ======================== SAISIE =========================== -->
+    <!-- ========================================================= -->
+
+    <section id="sectionSaisie">
+      <h3><i class="fa-solid fa-pen-to-square"></i> Saisie (Élève ou Professeur)</h3>
+
+      <!-- Choix du type de saisie -->
+      <div class="row">
+        <div>
+          <label for="typeSaisie"><i class="fa-solid fa-toggle-on"></i> Type de saisie</label>
+          <select id="typeSaisie">
+            <option value="eleve">Élève</option>
+            <option value="prof">Professeur</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Identité -->
+      <div class="row-3" id="blocIdentite">
+
+        <div>
+          <label for="elevePrenom"><i class="fa-solid fa-id-card-clip"></i> Prénom</label>
+          <input type="text" id="elevePrenom" placeholder="Prénom" />
+        </div>
+
+        <div id="blocNom">
+          <label for="eleveNom"><i class="fa-solid fa-id-card"></i> Nom</label>
+          <input type="text" id="eleveNom" placeholder="Nom" />
+        </div>
+
+        <div id="blocClasse">
+          <label for="eleveClasse"><i class="fa-solid fa-people-roof"></i> Classe</label>
+          <select id="eleveClasse"></select>
+          <input type="text" id="eleveClasseAutre"
+                 class="hidden"
+                 placeholder="Saisir la classe (si Autre…)" />
+        </div>
+      </div>
+
+      <!-- Mot de passe Prof (caché si élève) -->
+      <div class="row hidden" id="blocPasswordProf" style="margin-top:8px;">
+        <div>
+          <label for="passwordProf"><i class="fa-solid fa-key"></i> Mot de passe Professeur</label>
+          <input type="password" id="passwordProf"
+                 placeholder="Mot de passe : prof 1234" />
+          <p class="muted">Requis uniquement pour les saisies Professeur.</p>
+        </div>
+      </div>
+
+      <!-- Chambre + température + horodatage -->
+      <div class="row-3" style="margin-top:8px;">
+        <div>
+          <label for="selectChambre"><i class="fa-solid fa-snowflake"></i> Chambre</label>
+          <select id="selectChambre"></select>
+        </div>
+
+        <div>
+          <label for="temperature"><i class="fa-solid fa-temperature-half"></i> Température (°C)</label>
+          <input type="number" id="temperature" step="0.1" placeholder="Ex : 3.6" />
+        </div>
+
+        <div>
+          <label for="horodatage"><i class="fa-regular fa-clock"></i> Date & heure</label>
+          <input type="datetime-local" id="horodatage" />
+        </div>
+      </div>
+
+      <!-- Commentaire / Action corrective -->
+      <div class="row" style="margin-top:8px;">
+        <div>
+          <label for="commentaire"><i class="fa-solid fa-comment-dots"></i>
+            Commentaire / action corrective
+          </label>
+          <textarea id="commentaire"
+                    placeholder="Ex : Ajustement thermostat, transfert produit…"></textarea>
+          <p class="muted">Obligatoire en cas de non‑conformité HACCP.</p>
+        </div>
+      </div>
+
+      <!-- Badge de conformité HACCP -->
+      <div id="conformiteMsg" role="status" aria-live="polite"></div>
+
+      <!-- Boutons -->
+      <div class="actions">
+        <button class="btn-primary" id="btnSave">
+          <i class="fa-solid fa-floppy-disk"></i> Enregistrer le relevé
+        </button>
+
+        <button class="btn-ghost" id="btnClear">
+          <i class="fa-solid fa-eraser"></i> Effacer
+        </button>
+      </div>
+
+    </section>
+    <!-- ===================== FIN SAISIE ========================== -->
+
+    <!-- Bouton flottant (mobile) -->
+    <button class="fab" type="button"
+            onclick="document.querySelector('#sectionSaisie').scrollIntoView({behavior:'smooth'});">
+      <i class="fa-solid fa-plus"></i> Nouveau relevé
+    </button>
+<script>
+/* ===============================================================
+   GOOGLE SHEETS — ENVOI DOPOST (Neutre / Sans données personnelles)
+   URL utilisée :
+   https://script.google.com/macros/s/AKfycbzl7uj2dxIvdxkYFsfp9_ueFHDj25qNJCtP-HoVNBpJRWHGouvPT8QLwCwbqNMyKUEkUA/exec
+   Clé secrète VAUBAN
+================================================================ */
+
+/* URL sécurisée */
+const GS_ENDPOINT =
+  "https://script.google.com/macros/s/AKfycbzl7uj2dxIvdxkYFsfp9_ueFHDj25qNJCtP-HoVNBpJRWHGouvPT8QLwCwbqNMyKUEkUA/exec?key=VAUBAN";
+
+
+/* ===============================================================
+   Fonction NEUTRE d’envoi vers Google Sheets
+   (Les champs sensibles seront ajoutés dans Section 5 par toi-même)
+================================================================ */
+async function envoyerVersGoogleSheets(payload) {
+  try {
+    const res = await fetch(GS_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) return false;
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      const j = await res.json();
+      return j.status === 'OK' || j.result === 'OK';
+    }
+    return true;
+  } catch (err) {
+    console.error('Erreur Sheets :', err);
+    return false;
+  }
+}
+
+
+
+/* ===============================================================
+   MODELE DE DONNEES (NEUTRE)
+   Tu rempliras toi‑même les valeurs sensibles dans Section 5.
+================================================================ */
+function construireDonneesNeutres() {
+
+  // Champs HACCP et opérationnels (safe)
+  const chambre = document.getElementById("selectChambre").value || "";
+  const temperature = parseFloat(document.getElementById("temperature").value || "0");
+  const commentaire = document.getElementById("commentaire").value || "";
+  const horoInput = document.getElementById("horodatage").value;
+  const dt = horoInput ? new Date(horoInput) : new Date();
+
+  // Date ISO + lisible (sans info personnelle)
+  const dateISO = dt.toISOString();
+  const dateLisible = dt.toLocaleString();
+
+  // Ces informations seront ajoutées en Section 5 :
+  // operateur
+  // classe
+  // typeSaisie
+  // nom
+  // prenom
+
+  // Conformité HACCP (sera calculée Section 5)
+  const conforme = true;
+  const plageMin = null;
+  const plageMax = null;
+
+  return {
+    dateISO: dateISO,
+    date: dateLisible,
+    chambre: chambre,
+    temp: temperature,
+    commentaire: commentaire,
+    conforme: conforme,
+    plageMin: plageMin,
+    plageMax: plageMax
+  };
+}
+
+
+
+/* ===============================================================
+   EVENEMENT — BOUTON ENREGISTRER (NEUTRE)
+   Section 5 ajoutera les champs sensibles et la conformité HACCP.
+================================================================ */
+document.getElementById("btnSave").addEventListener("click", async () => {
+
+  // Création du paquet neutre
+  const data = construireDonneesNeutres();
+
+  // Envoi Sheets
+  const ok = await envoyerVersGoogleSheets(data);
+
+  if(ok){
+    alert("Relevé envoyé vers Google Sheets (version neutre).");
+  } else {
+    alert("Erreur lors de l’envoi vers Google Sheets.");
+  }
+});
+</script>
+<script>
+
+/* ===============================================================
+   ========== UTILITAIRES GÉNÉRAUX (NEUTRE / SANS IDENTITÉS) ======
+================================================================ */
+
+/* Horodatage auto */
+function initialiserHorodatage() {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  document.getElementById("horodatage").value = now.toISOString().slice(0,16);
+}
+
+/* Toggle espace Admin */
+document.getElementById("btnToggleAdmin").addEventListener("click", () => {
+  document.getElementById("adminSection").classList.toggle("hidden");
+});
+
+
+/* ===============================================================
+   =============== GESTION DES CLASSES (NEUTRE) ==================
+================================================================ */
+
+let classesList = JSON.parse(localStorage.getItem("classesList") || "[]"); // persistant
+
+function renderListeClasses() {
+  const ul = document.getElementById("listeClasses");
+  const sel = document.getElementById("eleveClasse");
+
+  ul.innerHTML = "";
+  sel.innerHTML = "";
+
+  classesList.forEach(c => {
+    // LISTE ADMIN
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <div class="li-row">
+        <div><strong><i class="fa-solid fa-users"></i> ${c}</strong></div>
+        <div class="actions">
+          <button class="btn-ghost" onclick="supprimerClasse('${c}')"><i class="fa-solid fa-trash"></i> Supprimer</button>
+        </div>
+      </div>`;
+    ul.appendChild(li);
+
+    // LISTE SAISIE
+    const opt = document.createElement("option");
+    opt.value = c;
+    opt.textContent = c;
+    sel.appendChild(opt);
+  });
+
+  // Option "Autre…"
+  const optAutre = document.createElement("option");
+  optAutre.value = "__autre__";
+  optAutre.textContent = "Autre…";
+  sel.appendChild(optAutre);
+}
+
+// Ajouter une classe (neutre)
+document.getElementById("btnAddClasse").addEventListener("click", () => {
+  const adminPass = document.getElementById("passwordAdmin").value.trim();
+  if (adminPass !== "admin") return alert("Mot de passe admin incorrect.");
+
+  const val = document.getElementById("nouvelleClasse").value.trim();
+  if (!val) return alert("Saisir une classe.");
+  if (classesList.includes(val)) return alert("Classe déjà existante.");
+
+  classesList.push(val);
+persist();
+  document.getElementById("nouvelleClasse").value = "";
+  renderListeClasses();
+});
+
+// Supprimer une classe (neutre)
+function supprimerClasse(c) {
+  const adminPass = document.getElementById("passwordAdmin").value.trim();
+  if (adminPass !== "admin") return alert("Mot de passe admin incorrect.");
+
+  classesList = classesList.filter(x => x !== c);
+persist();
+  renderListeClasses();
+}
+
+
+/* ===============================================================
+   =============== GESTION DES CHAMBRES (NEUTRE) =================
+================================================================ */
+
+let chambresList = JSON.parse(localStorage.getItem("chambresList") || "[]"); // persistant [{nom, min, max}]
+
+
+function persist(){
+  localStorage.setItem('classesList', JSON.stringify(classesList));
+  localStorage.setItem('chambresList', JSON.stringify(chambresList));
+}
+function renderListeChambres() {
+  const ul = document.getElementById("listeChambres");
+  const sel = document.getElementById("selectChambre");
+
+  ul.innerHTML = "";
+  sel.innerHTML = "";
+
+  chambresList.forEach(ch => {
+    // LISTE ADMIN
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <div class="li-row">
+        <div>
+          <strong><i class="fa-solid fa-snowflake"></i> ${ch.nom}</strong>
+          <span class="muted">(${ch.min} → ${ch.max} °C)</span>
+        </div>
+        <div class="actions">
+          <button class="btn-ghost" onclick="supprimerChambre('${ch.nom}')">
+            <i class="fa-solid fa-trash"></i> Supprimer
+          </button>
+        </div>
+      </div>`;
+    ul.appendChild(li);
+
+    // LISTE SAISIE
+    const opt = document.createElement("option");
+    opt.value = ch.nom;
+    opt.textContent = ch.nom;
+    sel.appendChild(opt);
+  });
+}
+
+// Ajouter chambre
+document.getElementById("btnAddRoom").addEventListener("click", () => {
+  const adminPass = document.getElementById("passwordAdmin").value.trim();
+  if (adminPass !== "admin") return alert("Mot de passe admin incorrect.");
+
+  const nom = document.getElementById("nouvelleChambre").value.trim();
+  const min = parseFloat(document.getElementById("tempMin").value);
+  const max = parseFloat(document.getElementById("tempMax").value);
+
+  if (!nom) return alert("Nom requis.");
+  if (isNaN(min) || isNaN(max)) return alert("Plage min/max invalide.");
+
+  chambresList.push({ nom, min, max });
+persist();
+  document.getElementById("nouvelleChambre").value = "";
+
+  renderListeChambres();
+});
+
+// Supprimer chambre
+function supprimerChambre(nom) {
+  const adminPass = document.getElementById("passwordAdmin").value.trim();
+  if (adminPass !== "admin") return alert("Mot de passe admin incorrect.");
+
+  chambresList = chambresList.filter(c => c.nom !== nom);
+persist();
+  renderListeChambres();
+}
+
+// Réinitialiser tout
+document.getElementById("btnResetRooms").addEventListener("click", () => {
+  const adminPass = document.getElementById("passwordAdmin").value.trim();
+  if (adminPass !== "admin") return alert("Mot de passe admin incorrect.");
+  chambresList = [];
+persist();
+  renderListeChambres();
+});
+
+
+/* ===============================================================
+   ===================== HACCP (NEUTRE) ==========================
+================================================================ */
+
+function evalConformite(chambreNom, temperature) {
+  const chambre = chambresList.find(c => c.nom === chambreNom);
+  if (!chambre) return { ok:true, msg:"Plage non définie." };
+
+  const ok = temperature >= chambre.min && temperature <= chambre.max;
+
+  return {
+    ok: ok,
+    min: chambre.min,
+    max: chambre.max,
+    msg: ok
+      ? `Conforme (${chambre.min} → ${chambre.max} °C)`
+      : `⚠ Hors plage HACCP (${temperature}°C, attendu ${chambre.min} → ${chambre.max} °C)`
+  };
+}
+
+// Mise à jour visuelle
+document.getElementById("temperature").addEventListener("input", refreshConformite);
+document.getElementById("selectChambre").addEventListener("change", refreshConformite);
+
+function refreshConformite() {
+  const chambre = document.getElementById("selectChambre").value;
+  const temp = parseFloat(document.getElementById("temperature").value);
+  const badge = document.getElementById("conformiteMsg");
+
+  if (!chambre || isNaN(temp)) {
+    badge.style.display = "none";
+    return;
+  }
+
+  const result = evalConformite(chambre, temp);
+
+  badge.style.display = "block";
+  badge.className = result.ok ? "ok" : "nok";
+  badge.textContent = result.msg;
+}
+
+
+/* ===============================================================
+   ============== CONSTRUCTION DU PAQUET (NEUTRE) ================
+================================================================ */
+
+// MARQUEURS QUE TU VAS REMPLIR TOI-MÊME :
+// ------------------------------------------------------------
+// >>> const prenom = ... 
+// >>> const nom = ...
+// >>> const classe = ...
+// >>> const typeSaisie = ...
+// >>> const operateur = ...   (ex: `${prenom} ${nom} (${classe})`)
+// ------------------------------------------------------------
+
+function construirePaquetComplet() {
+
+  const neutre = construireDonneesNeutres(); // Section 4
+
+  // Conformité HACCP réelle
+  const h = evalConformite(neutre.chambre, neutre.temp);
+  neutre.conforme = h.ok;
+  neutre.plageMin = h.min ?? null;
+  neutre.plageMax = h.max ?? null;
+  const typeSaisie = document.getElementById('typeSaisie').value;
+  const prenom = (document.getElementById('elevePrenom').value || '').trim();
+  const nom = (document.getElementById('eleveNom').value || '').trim();
+  const clsSel = document.getElementById('eleveClasse').value;
+  const classe = clsSel === '__autre__' ? (document.getElementById('eleveClasseAutre').value || '').trim() : (clsSel || '');
+  neutre.prenom = prenom;
+  neutre.nom = nom;
+  neutre.classe = classe;
+  neutre.typeSaisie = typeSaisie;
+  const opBase = [prenom, nom].filter(Boolean).join(' ');
+  neutre.operateur = opBase + (classe ? ` (${classe})` : '');
+  return neutre;
+}
+
+
+
+/* ===============================================================
+   ==================== ENREGISTRER (NEUTRE) =====================
+================================================================ */
+
+document.getElementById("btnSave").addEventListener("click", async () => {
+
+  const data = construirePaquetComplet();
+
+  // Conditions non-conformité
+  if (!data.conforme && !data.commentaire.trim()) {
+    return alert("Commentaire obligatoire en cas de non‑conformité.");
+  }
+
+  // ENVOI VERS GOOGLE SHEETS
+  const ok = await envoyerVersGoogleSheets(data);
+
+  alert(ok ? "Enregistrement envoyé." : "Erreur lors de l'envoi.");
+  initialiserHorodatage();
+});
+
+
+/* ===============================================================
+   ===================== INITIALISATION ==========================
+================================================================ */
+
+initialiserHorodatage();
+
+</script>
+<!-- ========================================================= -->
+<!-- ========== INITIALISATION PWA (NEUTRE / AUTORISÉ) ======== -->
+<!-- ========================================================= -->
+
+<script>
+/* Enregistrement du Service Worker PWA (neutre) */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(() => {
+        console.warn("Service Worker non chargé.");
+      });
+  });
+}
+</script>
+
+</div> <!-- fin .wrap -->
+
+</body>
+</html>

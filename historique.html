@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cuisine Pro – Historique (Neutre)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0d6efd" />
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <!-- Font Awesome (icônes) -->
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- XLSX (export Excel) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color:#fff;
+      background-image:
+        linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)),
+        url('https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1600&q=60');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      padding: 20px;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: rgba(0,0,0,0.5);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.35);
+    }
+
+    .brandbar {
+      position: sticky; top: 0; z-index: 1000;
+      display: flex; gap: 12px; align-items:center;
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      backdrop-filter: blur(4px);
+      margin-bottom: 16px;
+    }
+    .brandbar img.logo {
+      height: 42px; width:auto;
+      background:#fff; border-radius:6px;
+      padding:4px;
+    }
+    .titles { display:flex; flex-direction:column; gap:2px; }
+    .appname { font-weight:800; font-size:1.1rem; }
+    .subtitle { font-size:.9rem; opacity:.9; color:#dfefff; }
+    .byline { font-size:.8rem; opacity:.6; }
+
+    .navright { margin-left:auto; }
+    .navright a {
+      color:#bbdefb;
+      text-decoration:none;
+      font-weight:700;
+      display:flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 8px;
+    }
+
+    section {
+      background: rgba(255,255,255,0.06);
+      border-radius: 10px;
+      border:1px solid rgba(255,255,255,0.15);
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    label { font-weight:700; }
+    select, input {
+      width:100%; padding:10px;
+      border-radius:8px; border:none;
+      margin-top:6px;
+      background:rgba(255,255,255,0.95);
+      font-size:16px; color:#111;
+    }
+
+    .toolbar {
+      display:grid;
+      gap:10px;
+      grid-template-columns:1fr 1fr 1fr 1fr;
+    }
+    @media(max-width:800px){
+      .toolbar { grid-template-columns:1fr; }
+    }
+
+    table {
+      width:100%; border-collapse: collapse;
+      margin-top:16px;
+      background:#fff; color:#111;
+      border-radius:8px; overflow:hidden;
+    }
+    th, td {
+      padding:10px; text-align:center;
+      border-bottom:1px solid #e4e4e4;
+    }
+    thead th { background:#e9f2ff; }
+    tr.nonconf td { background:#ffe5e8; }
+
+    /* CARTES MOBILE */
+    #listCards { display:none; }
+    .card {
+      background:#fff; color:#111;
+      border-radius:10px; padding:12px;
+      box-shadow:0 2px 8px rgba(0,0,0,.1);
+      margin-top:12px;
+    }
+    .card .head {
+      display:flex; justify-content:space-between;
+      font-weight:700;
+    }
+    .pill-ok {
+      background:#e7f7ef; color:#0f6f3d;
+      padding:3px 8px; border-radius:999px;
+    }
+    .pill-nok {
+      background:#ffe5e8; color:#b11b2b;
+      padding:3px 8px; border-radius:999px;
+    }
+
+    @media(max-width:800px){
+      .table-wrapper { display:none; }
+      #listCards { display:block; }
+    }
+
+    button {
+      padding:10px 14px;
+      border-radius:8px;
+      border:none; cursor:pointer;
+      color:#fff;
+      display:flex; align-items:center; gap:8px;
+      font-weight:600;
+    }
+    .btn { background:#0d6efd; }
+    .btn-danger { background:#dc3545; }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <div class="brandbar">
+    <img src="LOGO.png" class="logo" alt="Logo">
+    <div class="titles">
+      <div class="appname">Cuisine Pro – Historique (Neutre)</div>
+      <div class="subtitle">Relevés HACCP (Google Sheets)</div>
+      <div class="byline">Créé par Wuilbeaux David</div>
+    </div>
+    <div class="navright">
+      <a href="index.html"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+    </div>
+  </div>
+
+  <h2><i class="fa-solid fa-clipboard-list"></i> Historique HACCP (Neutre)</h2>
+
+  <!-- ==== FILTRES ==== -->
+  <section>
+    <div class="toolbar">
+      <div>
+        <label>Chambre</label>
+        <select id="filtreChambre"></select>
+      </div>
+      <div>
+        <label>Conformité</label>
+        <select id="filtreConf">
+          <option value="all">Toutes</option>
+          <option value="ok">Conformes</option>
+          <option value="nok">Non conformes</option>
+        </select>
+      </div>
+      <div>
+        <label>Recherche</label>
+        <input type="text" id="rechercheTexte" placeholder="Rechercher..." />
+      </div>
+      <div>
+        <label>Tri</label>
+        <select id="tri">
+          <option value="date">Date (récent → ancien)</option>
+          <option value="az">Chambre A → Z</option>
+          <option value="za">Chambre Z → A</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:10px;">
+      <button class="btn" id="btnExcel"><i class="fa-solid fa-file-excel"></i> Export Excel</button>
+    </div>
+  </section>
+
+  <!-- ==== TABLEAU DESKTOP ==== -->
+  <section class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Chambre</th>
+          <th>Temp (°C)</th>
+          <th>Conformité</th>
+          <th>Commentaire</th>
+        </tr>
+      </thead>
+      <tbody id="tableau"></tbody>
+    </table>
+  </section>
+
+  <!-- ==== CARTES MOBILE ==== -->
+  <section id="listCards"></section>
+
+</div>
+
+<!-- Service Worker -->
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./service-worker.js");
+}
+</script>
+
+<!-- SCRIPT GOOGLE SHEETS (NEUTRE) -->
+<script>
+/* URL avec clé VAUBAN */
+const SHEETS_URL =
+ "https://script.google.com/macros/s/AKfycbzl7uj2dxIvdxkYFsfp9_ueFHDj25qNJCtP-HoVNBpJRWHGouvPT8QLwCwbqNMyKUEkUA/exec?key=VAUBAN";
+
+/* Charger les données neutres */
+
+async function chargerHistorique() {
+  try {
+    const res = await fetch(SHEETS_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (json.status !== 'OK' || !Array.isArray(json.rows)) return [];
+    return json.rows;
+  } catch (e) {
+    console.error('Erreur chargement historique:', e);
+    alert("Impossible de charger l'historique pour le moment.");
+    return [];
+  }
+}
+
+
+/* Appliquer filtres neutres */
+
+function filtrer(data) {
+  const fCh = document.getElementById('filtreChambre').value;
+  const fCf = document.getElementById('filtreConf').value;
+  const q = (document.getElementById('rechercheTexte').value || '').toLowerCase();
+  const tri = document.getElementById('tri').value;
+  let d = [...data];
+  if (fCh !== 'all') d = d.filter(r => r.chambre === fCh);
+  if (fCf === 'ok') d = d.filter(r => r.conforme === true);
+  if (fCf === 'nok') d = d.filter(r => r.conforme === false);
+  if (q) {
+    d = d.filter(r =>
+      (r.chambre ?? '').toLowerCase().includes(q) ||
+      (r.commentaire ?? '').toLowerCase().includes(q) ||
+      (r.date ?? '').toLowerCase().includes(q)
+    );
+  }
+  if (tri === 'az')  d.sort((a,b)=> (a.chambre ?? '').localeCompare(b.chambre ?? ''));
+  if (tri === 'za')  d.sort((a,b)=> (b.chambre ?? '').localeCompare(a.chambre ?? ''));
+  if (tri === 'date') d.sort((a,b)=> (b.dateISO ?? '').localeCompare(a.dateISO ?? ''));
+  return d;
+}
+
+
+  if (tri === "az") d.sort((a,b)=> (a.chambre||"").localeCompare(b.chambre||""));
+  if (tri === "za") d.sort((a,b)=> (b.chambre||"").localeCompare(a.chambre||""));
+  if (tri === "date") d.sort((a,b)=> (b.dateISO||"").localeCompare(a.dateISO||""));
+
+  return d;
+}
+
+/* Affichage neutre */
+function afficher(data) {
+  const tbody = document.getElementById("tableau");
+  const cards = document.getElementById("listCards");
+
+  tbody.innerHTML = "";
+  cards.innerHTML = "";
+
+  data.forEach(item=>{
+    const tr = document.createElement("tr");
+    if (item.conforme === false) tr.classList.add("nonconf");
+
+    tr.innerHTML = `
+      <td>${item.date || ""}</td>
+      <td>${item.chambre || ""}</td>
+      <td>${item.temp ?? ""}</td>
+      <td>${item.conforme ? "Conforme" : "Non conforme"}<br>
+          <small>${item.plageMin} → ${item.plageMax}</small>
+      </td>
+      <td>${item.commentaire || ""}</td>`;
+    tbody.appendChild(tr);
+
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="head">
+        <div>${item.date || ""}</div>
+        <div>${item.conforme
+            ? '<span class="pill-ok">Conforme</span>'
+            : '<span class="pill-nok">Non conforme</span>'}</div>
+      </div>
+      <div><b>Chambre :</b> ${item.chambre || ""}</div>
+      <div><b>Temp :</b> ${item.temp ?? ""} °C</div>
+      <div><b>Plage :</b> ${item.plageMin} → ${item.plageMax}</div>
+      <div><b>Commentaire :</b> ${item.commentaire || ""}</div>
+    `;
+    cards.appendChild(card);
+  });
+}
+
+/* Export Excel neutre */
+function exportExcelVue() {
+  const rows = Array.from(document.querySelectorAll('#tableau tr')).map(tr=>{
+    const c = tr.querySelectorAll("td");
+    return {
+      "Date": c[0]?.innerText || "",
+      "Chambre": c[1]?.innerText || "",
+      "Température": c[2]?.innerText || "",
+      "Conformité": c[3]?.innerText || "",
+      "Commentaire": c[4]?.innerText || ""
+    };
+  });
+
+  if(rows.length === 0){
+    alert("Aucune donnée à exporter.");
+    return;
+  }
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, "Historique");
+  XLSX.writeFile(wb, "historique_haccp.xlsx");
+}
+
+/* Events */
+document.getElementById("rechercheTexte").addEventListener("input", ()=> afficher(filtrer(window._data)));
+document.getElementById("filtreChambre").addEventListener("change", ()=> afficher(filtrer(window._data)));
+document.getElementById("filtreConf").addEventListener("change", ()=> afficher(filtrer(window._data)));
+document.getElementById("tri").addEventListener("change", ()=> afficher(filtrer(window._data)));
+document.getElementById("btnExcel").addEventListener("click", exportExcelVue);
+
+/* INIT */
+(async ()=>{
+  const data = await chargerHistorique();
+  window._data = data;
+
+  // remplir filtre chambre
+  const chambresUniques = [...new Set(data.map(i=>i.chambre))];
+  const fc = document.getElementById("filtreChambre");
+  fc.innerHTML = "<option value='all'>Toutes</option>";
+  chambresUniques.forEach(ch=>{
+    const opt = document.createElement("option");
+    opt.value = ch;
+    opt.textContent = ch;
+    fc.appendChild(opt);
+  });
+
+  afficher(data);
+})();
+</script>
+
+</body>
+</html>
